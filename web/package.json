@@ -1,0 +1,11 @@
+{
+  "name": "task2-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --outfile=dist/main.js && cp src/index.html dist/"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
