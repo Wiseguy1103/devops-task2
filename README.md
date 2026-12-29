@@ -48,5 +48,5 @@ Browser -> web (Nginx, host 8080) -> api (Node, 3000) -> db (Postgres, 5432) and
 
 | Image | Size |
 |---|---|
-| api:single | (fill in) |
-| api:multi | (fill in) |
+| api:single | 1.66 GB |
+| api:multi | 264 MB (about 84% smaller) |
