@@ -53,3 +53,8 @@ Browser -> web (Nginx, host 8080) -> api (Node, 3000) -> db (Postgres, 5432) and
 
 ## Task 3: CI/CD pipeline
 Every push to main runs GitHub Actions: lint (ESLint), unit tests (node:test), then a test deployment on the runner with a smoke test. Metrics appear in the run summary.
+
+## Task 4: Infrastructure as Code and Kubernetes
+- `infra/`: Terraform for an isolated VPC (public and private subnets), applied to Moto, a local AWS emulator
+- `k8s/`: Minikube deployment with a persistent volume claim, Ingress and a Horizontal Pod Autoscaler
+- Limits: the cluster does not run inside the emulated VPC, and the database and cache have one replica each
