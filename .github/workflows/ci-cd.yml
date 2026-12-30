@@ -1,0 +1,82 @@
+name: CI-CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npx --yes eslint@9 api/src api/test web/src
+
+  test:
+    name: Unit tests
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+        working-directory: api
+      - run: node --test
+        working-directory: api
+
+  deploy:
+    name: Deploy and verify
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Create a temporary password
+        run: |
+          openssl rand -hex 16 > secrets/db_password.txt
+          chmod 644 secrets/db_password.txt
+      - name: Build and start the stack
+        run: |
+          echo "START=$(date +%s)" >> "$GITHUB_ENV"
+          docker compose up -d --build --wait --wait-timeout 120
+      - name: Smoke test
+        run: curl -fsS --retry 5 --retry-all-errors http://localhost:8080/api/status | tee response.json
+      - name: Report deployment metrics
+        if: always()
+        run: |
+          {
+            echo "## Deployment report"
+            echo "| Metric | Value |"
+            echo "|---|---|"
+            echo "| Status | ${{ job.status }} |"
+            echo "| Commit | ${GITHUB_SHA::7} |"
+            echo "| Deploy time | $(( $(date +%s) - ${START:-$(date +%s)} )) s |"
+            for s in api web; do
+              echo "| $s image size | $(docker image inspect task2-$s --format '{{.Size}}' | numfmt --to=si) |"
+            done
+            echo '### Containers'
+            echo '```'
+            docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+            echo '```'
+            echo '### App response'
+            echo '```json'
+            cat response.json || echo "no response"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

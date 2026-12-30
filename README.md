@@ -50,3 +50,6 @@ Browser -> web (Nginx, host 8080) -> api (Node, 3000) -> db (Postgres, 5432) and
 |---|---|
 | api:single | 1.66 GB |
 | api:multi | 264 MB (about 84% smaller) |
+
+## Task 3: CI/CD pipeline
+Every push to main runs GitHub Actions: lint (ESLint), unit tests (node:test), then a test deployment on the runner with a smoke test. Metrics appear in the run summary.
